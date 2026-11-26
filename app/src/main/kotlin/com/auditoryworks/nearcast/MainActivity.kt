@@ -132,6 +132,10 @@ class MainActivity : ComponentActivity() {
     private var showSettings by mutableStateOf(false)
     private var manageReceiver by mutableStateOf(false)
     private var connectionTab by mutableStateOf(ConnectionTab.DEVICES)
+    private var localNetworkAllowed by mutableStateOf(false)
+    private val localNetworkPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        localNetworkAllowed = hasLocalNetworkPermission()
+    }
     private var discoveryRevision by mutableStateOf(0)
     private var discoverySnapshot by mutableStateOf(DiscoverySnapshot())
     private var selectedLocalInstance by mutableStateOf<String?>(null)
@@ -176,6 +180,7 @@ class MainActivity : ComponentActivity() {
         }
 
         refreshStartupPermissions()
+        localNetworkAllowed = hasLocalNetworkPermission()
         if (savedInstanceState?.getBoolean("startup-checked", false) == true) {
             startupPermissions.restore(StartupPermissionState(checked = true,
                 showing = savedInstanceState.getBoolean("startup-showing"),
@@ -194,7 +199,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             ScreenCastTheme {
                 val receiverAction by receiverActions.state.collectAsStateWithLifecycle()
-                val needsDiscovery = (!showSettings && connectionTab == ConnectionTab.DEVICES) || selectedLocalInstance != null || receiverAction.device != null
+                val needsDiscovery = localNetworkAllowed &&
+                    ((!showSettings && connectionTab == ConnectionTab.DEVICES) || selectedLocalInstance != null || receiverAction.device != null)
                 LaunchedEffect(needsDiscovery, discoveryRevision) {
                     if (needsDiscovery) repeatOnLifecycle(Lifecycle.State.STARTED) {
                         try { nsdDiscovery.discoverServices().collect { snapshot -> discoverySnapshot = snapshot; receiverActions.devicesChanged() } }
@@ -344,7 +350,7 @@ class MainActivity : ComponentActivity() {
                         statusText = statusText.takeUnless { it in setOf("Ready", getString(R.string.local_enter_code), getString(R.string.cloud_enter_code)) }.orEmpty(),
                         tab = connectionTab,
                         onTabSelected = { receiverActions.cancel(); manageReceiver = false; connectionTab = it; statusText = "" },
-                        snapshot = discoverySnapshot,
+                        snapshot = if (localNetworkAllowed) discoverySnapshot else DiscoverySnapshot(issue = DiscoveryIssue.PERMISSION),
                         onSelectReceiver = { if (!isJoining && currentScreen == AppScreen.HOME) { manageReceiver = false; statusText = ""; receiverActions.select(it) } },
                         onRefresh = { receiverActions.cancel(); discoverySnapshot = DiscoverySnapshot(scanning = true); discoveryRevision++; statusText = "" },
                         onNetworkSettings = ::openAppSettings,
@@ -361,7 +367,8 @@ class MainActivity : ComponentActivity() {
                         preparingReceiver = preparingReceiver,
                         onCancelPreparation = receiverActions::cancel,
                         onReceiverOptions = { if (!isJoining && currentScreen == AppScreen.HOME) { manageReceiver = true; receiverActions.select(it) } },
-                        sessionActive = currentScreen == AppScreen.SESSION)
+                        sessionActive = currentScreen == AppScreen.SESSION,
+                        onRequestNetworkPermission = if (localNetworkAllowed) null else ::requestLocalNetworkPermission)
                     else -> SessionScreen(
                         statusText = statusText,
                         sessionState = sessionState,
@@ -673,6 +680,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        localNetworkAllowed = hasLocalNetworkPermission()
         RemoteControlAccess.refresh()
         refreshStartupPermissions()
         if (startupSettingsPending) { startupSettingsPending = false; startupPermissions.returned() }
@@ -792,6 +800,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun hasLocalNetworkPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestLocalNetworkPermission() {
+        localNetworkAllowed = hasLocalNetworkPermission()
+        if (localNetworkAllowed) return
+
+        val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
+        val requestedKey = "local-network-requested"
+        if (permissionPrefs.getBoolean(requestedKey, false) && !shouldShowRequestPermissionRationale(permission)) {
+            openAppSettings()
+        } else {
+            permissionPrefs.edit().putBoolean(requestedKey, true).apply()
+            localNetworkPermissionRequest.launch(permission)
+        }
+    }
+
     private fun joinRoom() {
         if (isJoining) return
         val effectivePairCode = pairCode
@@ -804,6 +830,11 @@ class MainActivity : ComponentActivity() {
         if (!effectivePairCode.matches(Regex("[A-Za-z0-9]{4}"))) { statusText = getString(R.string.connection_invalid_code); return }
         val local = try {
             selectedLocalInstance?.let { instance ->
+                if (!hasLocalNetworkPermission()) {
+                    localNetworkAllowed = false
+                    connectionTab = ConnectionTab.DEVICES
+                    return
+                }
                 val receiver = nsdDiscovery.current(instance)?.takeIf { it.deviceId == selectedLocalId && it.selectable }
                     ?: run { statusText = getString(R.string.discovery_offline); return }
                 if (receiver.localReady == false) { statusText = getString(R.string.local_unavailable); return }

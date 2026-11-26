@@ -156,6 +156,7 @@
     <string name="discovery_select_hint">選択してペアリングコードを表示</string>
     <string name="discovery_not_compatible">この端末は NearHub Cast の画面共有に対応していません</string>
     <string name="discovery_permission_error">ローカルネットワークへのアクセスが制限されています。権限を確認するか、コードを手動で入力してください。</string>
+    <string name="discovery_allow_local_network">ローカルネットワークへのアクセスを許可</string>
     <string name="discovery_scan_error">端末を検索できません。ネットワークを確認して再スキャンしてください。</string>
     <string name="discovery_back">受信端末一覧に戻る</string>
     <string name="discovery_checking">受信端末に接続中…</string>

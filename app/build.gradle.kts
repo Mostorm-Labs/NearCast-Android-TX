@@ -1,4 +1,3 @@
-import com.android.build.api.variant.impl.VariantOutputImpl
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
@@ -10,7 +9,7 @@ import java.util.zip.ZipOutputStream
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 /** Strip classes we replace in app/src (avoids duplicate WebRtcAudioRecord / JavaAudioDeviceModule). */
@@ -160,12 +159,12 @@ tasks.named("preBuild").configure {
 
 android {
     namespace = "com.auditoryworks.nearcast"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.auditoryworks.nearcast"
-        minSdk = 24
-        targetSdk = 35
+        minSdk = 29
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -217,17 +216,9 @@ android {
         buildConfig = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.15"
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = "11"
     }
 
     packaging {
@@ -248,7 +239,7 @@ androidComponents {
             } else {
                 "NearCast-Android-TX-v$versionPart-${variant.name}.apk"
             }
-            (output as VariantOutputImpl).outputFileName.set(fileName)
+            output.outputFileName.set(fileName)
         }
     }
 }

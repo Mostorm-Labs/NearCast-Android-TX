@@ -156,6 +156,7 @@
     <string name="discovery_select_hint">选择设备并显示配对码</string>
     <string name="discovery_not_compatible">此设备不支持 NearHub Cast 投屏</string>
     <string name="discovery_permission_error">无法访问本地网络。请检查系统中的网络权限，或继续手动输入配对码。</string>
+    <string name="discovery_allow_local_network">允许访问本地网络</string>
     <string name="discovery_scan_error">设备扫描暂不可用，请检查网络后重新扫描。</string>
     <string name="discovery_back">返回设备列表</string>
     <string name="discovery_checking">正在连接接收端…</string>

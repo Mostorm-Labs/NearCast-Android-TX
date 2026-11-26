@@ -156,6 +156,7 @@
     <string name="discovery_select_hint">Auswählen, um den Kopplungscode anzuzeigen</string>
     <string name="discovery_not_compatible">Dieses Gerät unterstützt keine NearHub Cast-Bildschirmfreigabe</string>
     <string name="discovery_permission_error">Lokaler Netzwerkzugriff blockiert. Prüfen Sie die Berechtigungen oder geben Sie den Code manuell ein.</string>
+    <string name="discovery_allow_local_network">Zugriff auf lokales Netzwerk erlauben</string>
     <string name="discovery_scan_error">Gerätesuche nicht verfügbar. Prüfen Sie das Netzwerk und suchen Sie erneut.</string>
     <string name="discovery_back">Zurück zu den Empfängern</string>
     <string name="discovery_checking">Verbindung zum Empfänger wird hergestellt…</string>

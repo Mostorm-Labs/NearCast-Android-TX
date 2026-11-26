@@ -66,8 +66,8 @@ NearCast-Android-TX/
 
 ### 前提条件
 
-- Android Studio (Arctic Fox+)
-- Android 手机 (API 24+, Android 7.0+)
+- Android Studio Quail 4 或更新版本，JDK 17，Android 17 SDK（API 37.0）
+- Android 10 或更新版本的手机（API 29+）
 - NearHub 接收端设备（或测试环境）
 
 ### 运行步骤
@@ -81,7 +81,7 @@ NearCast-Android-TX/
 7. P2P 连接建立后，点击 **开始投屏**
 8. 在系统选择器中授权本次屏幕采集，开始投屏
 
-底部“扫描”直接列出同网 NearCast 接收端；“输码”和“设置”可随时切换。选择后在后台完成设备密钥绑定并请求显示本地配对码，自动返回输码页，不再弹指纹核对和勾选确认。输入本地码后使用固定公钥的本地 WSS 与 WebRTC 投屏；取消设备选择可独立使用云端配对码。详见[设备发现、本地投屏与信任](docs/device-discovery.md)。
+底部“扫描”列出同网 NearCast 接收端。Android 17 需要在扫描页允许访问本地网络，“输码”和“设置”可随时切换。选择后在后台完成设备密钥绑定并请求显示本地配对码，自动返回输码页，不再弹指纹核对和勾选确认。输入本地码后使用固定公钥的本地 WSS 与 WebRTC 投屏；取消设备选择可独立使用云端配对码。详见[设备发现、本地投屏与信任](docs/device-discovery.md)。
 
 界面随系统切换黑白主题与中文、英文、日语、德语，显示名称为 NearHub Cast。启动检查会读取实际音频、通知及无障碍授权状态，可从设置重新查看。Android 屏幕采集需要每次新建采集时授权，启动检查不会提前录屏或缓存录屏授权。详见[启动权限检查](docs/startup-permissions.md)。
 

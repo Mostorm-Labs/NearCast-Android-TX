@@ -156,6 +156,7 @@
     <string name="discovery_select_hint">Select to display the pairing code</string>
     <string name="discovery_not_compatible">This device does not support NearHub Cast casting</string>
     <string name="discovery_permission_error">Local network access is blocked. Check system permissions or enter a pairing code manually.</string>
+    <string name="discovery_allow_local_network">Allow local network access</string>
     <string name="discovery_scan_error">Discovery is unavailable. Check the network and scan again.</string>
     <string name="discovery_back">Back to receivers</string>
     <string name="discovery_checking">Connecting to receiver…</string>

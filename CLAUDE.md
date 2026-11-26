@@ -127,7 +127,7 @@ When the user opens "Find receivers" on HomeScreen:
 6. A selected local target keeps foreground discovery active until joining. WSS uses a fresh TLS context, exact SPKI pin, native network socket factory, and no proxy/redirect/cookies. Removing trust invalidates active local sockets. Cloud TLS stays independent.
 7. `SenderAnnouncements` sends peer-scoped `nearcast-source` (android/mobile/nearhub-cast) and `nearcast-share-state`. Only visible, calibrated full-screen capture claims `monitor`; `SenderConsent` responds to RX requests using current local permission and binding state. Identity metadata never grants permission by itself.
 
-**Permissions**: Existing `INTERNET`/`ACCESS_WIFI_STATE` plus normal `CHANGE_WIFI_MULTICAST_STATE`; multicast reception is held only during foreground discovery. Current target SDK remains 35. Review Android local network runtime permission requirements when raising target SDK to 37+.
+**Permissions**: Discovery uses `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`, and `CHANGE_WIFI_MULTICAST_STATE`. On Android 17 and later, the Scan tab requests `ACCESS_LOCAL_NETWORK` before starting discovery or connecting to a selected local receiver. Multicast reception is held during foreground discovery.
 
 ## Local Signaling Server (Testing)
 
@@ -145,9 +145,10 @@ To use: temporarily change the URL in `MainActivity.joinRoom()` from `wss://cast
 
 ## Build Configuration
 
-- **compileSdk**: 35
-- **minSdk**: 24 (Android 7.0)
-- **targetSdk**: 35
-- **Java**: 11
-- **Kotlin**: 1.9.25
-- **Compose compiler**: 1.5.15
+- **compileSdk**: 37
+- **minSdk**: 29 (Android 10)
+- **targetSdk**: 37
+- **AGP**: 9.4.1
+- **Gradle**: 9.7.1
+- **Build JDK**: 17, with Java and Kotlin bytecode targeting 11
+- **Kotlin and Compose compiler**: 2.2.10, using AGP built-in Kotlin

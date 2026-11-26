@@ -67,7 +67,8 @@ fun HomeScreen(
     preparingReceiver: String? = null,
     onCancelPreparation: () -> Unit = {},
     onReceiverOptions: (ReceiverDevice) -> Unit = {},
-    sessionActive: Boolean = false
+    sessionActive: Boolean = false,
+    onRequestNetworkPermission: (() -> Unit)? = null
 ) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -126,7 +127,7 @@ fun HomeScreen(
                 }
                 ReceiverList(snapshot, enabled = !isJoining && !sessionActive, onSelect = { focus.clearFocus(); keyboard?.hide(); onSelectReceiver(it) },
                     onRefresh = onRefresh, onNetworkSettings = onNetworkSettings, preparingReceiver = preparingReceiver,
-                    onOptions = onReceiverOptions)
+                    onRequestNetworkPermission = onRequestNetworkPermission, onOptions = onReceiverOptions)
                 if (preparingReceiver != null) TextButton(onClick = onCancelPreparation) {
                     Text(stringResource(R.string.connection_cancel))
                 }
@@ -141,22 +142,23 @@ fun HomeScreen(
 
 @Composable
 private fun ReceiverList(snapshot: DiscoverySnapshot, enabled: Boolean, onSelect: (ReceiverDevice) -> Unit,
-    onRefresh: () -> Unit, onNetworkSettings: () -> Unit, preparingReceiver: String?, onOptions: (ReceiverDevice) -> Unit) {
+    onRefresh: () -> Unit, onNetworkSettings: () -> Unit, preparingReceiver: String?,
+    onRequestNetworkPermission: (() -> Unit)?, onOptions: (ReceiverDevice) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ui_nearby_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = onRefresh, enabled = enabled) {
+            IconButton(onClick = onRefresh, enabled = enabled && onRequestNetworkPermission == null) {
                 Icon(Icons.Default.Refresh, stringResource(R.string.discovery_refresh), tint = CastColors.Accent)
             }
         }
         Text(stringResource(R.string.ui_nearby_hint), color = CastColors.Muted, style = MaterialTheme.typography.bodySmall)
         if (snapshot.issue != null) {
             CastStatusNotice(stringResource(if (snapshot.issue == DiscoveryIssue.PERMISSION) R.string.discovery_permission_error else R.string.discovery_scan_error), true)
-            if (snapshot.issue == DiscoveryIssue.PERMISSION) TextButton(onClick = onNetworkSettings) {
-                Text(stringResource(R.string.permission_app_settings))
+            if (snapshot.issue == DiscoveryIssue.PERMISSION) TextButton(onClick = onRequestNetworkPermission ?: onNetworkSettings) {
+                Text(stringResource(if (onRequestNetworkPermission != null) R.string.discovery_allow_local_network else R.string.permission_app_settings))
             }
         }
-        if (snapshot.devices.isEmpty()) {
+        if (snapshot.devices.isEmpty() && snapshot.issue != DiscoveryIssue.PERMISSION) {
             Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (snapshot.scanning) CircularProgressIndicator(Modifier.size(24.dp), color = CastColors.Accent, strokeWidth = 2.dp)

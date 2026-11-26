@@ -32,6 +32,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Install Android 17 SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+
       - name: Get version from version.properties
         id: get_version
         run: |

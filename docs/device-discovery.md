@@ -42,9 +42,9 @@
 
 ## 权限与连接边界
 
-保留 minSdk 24、compile/target SDK 35。使用现有 INTERNET / ACCESS_WIFI_STATE / ACCESS_NETWORK_STATE，加上普通 CHANGE_WIFI_MULTICAST_STATE 权限；多播锁只在扫描页面处于前台期间持有，不额外要求位置、录音或无障碍授权来发现设备。
+发送端最低支持 Android 10（API 29），编译和目标 SDK 为 37。发现设备使用 `INTERNET`、`ACCESS_WIFI_STATE`、`ACCESS_NETWORK_STATE` 和 `CHANGE_WIFI_MULTICAST_STATE`。前台发现期间持有多播锁。
 
-扫描失败或系统阻止网络访问时显示可恢复状态，提供重新扫描或应用设置入口；手动配对始终保留。Android 17 的广域本地网络运行时权限针对 target SDK 37+；以后升级 target 时需接入相应权限或系统服务选择器，不能照搬当前兼容行为。[Android NSD 官方说明](https://developer.android.com/reference/android/net/nsd/NsdManager)
+在 Android 17 上，扫描和连接所选本地接收端前先检查 `ACCESS_LOCAL_NETWORK`。扫描页提供授权按钮，系统不再显示授权弹窗时，引导用户前往应用设置。返回应用时重新检查授权，授予后恢复扫描。云端配对码入口仍可打开。[Android 局域网权限说明](https://developer.android.com/privacy-and-security/local-network-permission)
 
 “改用云端配对码”单独选择 `https://cast.nearhub.us/`。本地码只发送给所选接收端；连接失败不会把本地码转发到云端。`LocalDirectSignalingClient` 继续只用于旧调试夹具；正式本地连接复用 `NearHubSignalingClient` 的房间、SDP 与 ICE 格式，使用服务器实际分配的 roomId/userId/hostUserId。
 
