@@ -2,6 +2,7 @@ package com.auditoryworks.nearcast.discovery
 
 import okhttp3.ConnectionPool
 import okhttp3.Dns
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.Proxy
@@ -24,7 +25,10 @@ class ReceiverTrustRevoked : IOException("NEARCAST_TRUST_REVOKED")
 class LocalReceiverConnection(val device: ReceiverDevice, private val fingerprint: String,
     private val pins: ReceiverPins, sockets: SocketFactory = SocketFactory.getDefault()) : AutoCloseable {
     private val host = "nearcast-receiver.invalid"
-    val endpoint = "https://$host:${device.port}/?role=sender"
+    val endpoint = HttpUrl.Builder().scheme("https").host(host).port(device.port)
+        .addQueryParameter("role", "sender").apply {
+            device.runtimeInstanceId?.let { addQueryParameter("runtime", it) }
+        }.build()
     private val subscriptions = CopyOnWriteArrayList<AutoCloseable>()
     @Volatile private var closed = false
     val client: OkHttpClient
@@ -61,10 +65,9 @@ class LocalReceiverConnection(val device: ReceiverDevice, private val fingerprin
             .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
             .connectTimeout(5, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS)
             .pingInterval(15, TimeUnit.SECONDS)
-            .addNetworkInterceptor { chain ->
+            .addInterceptor { chain ->
                 requireTrusted()
-                val url = chain.request().url
-                require(url.isHttps && url.host == host && url.port == device.port && url.encodedPath == "/" && url.query == "role=sender")
+                if (chain.request().url != endpoint) throw IOException("Unexpected local signaling URL")
                 chain.proceed(chain.request())
             }.build()
     }

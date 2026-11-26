@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity() {
     private var discoverySnapshot by mutableStateOf(DiscoverySnapshot())
     private var selectedLocalInstance by mutableStateOf<String?>(null)
     private var selectedLocalId: String? = null
+    private var selectedLocalRuntime: String? = null
     private var selectedLocalName by mutableStateOf("")
     private var isJoining by mutableStateOf(false)
     private var signalingEventsJob: Job? = null
@@ -161,6 +162,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         selectedLocalInstance = savedInstanceState?.getString("local-instance")
         selectedLocalId = savedInstanceState?.getString("local-device-id")
+        selectedLocalRuntime = savedInstanceState?.getString("local-runtime")
         selectedLocalName = savedInstanceState?.getString("local-name").orEmpty()
         connectionTab = ConnectionTab.entries.firstOrNull { it.name == savedInstanceState?.getString("connection-tab") } ?: ConnectionTab.DEVICES
         showSettings = savedInstanceState?.getBoolean("settings-open") ?: false
@@ -214,7 +216,9 @@ class MainActivity : ComponentActivity() {
                         val pin = try { requested?.deviceId?.let(receiverPins::get) } catch (_: TrustStorageFailure) { null }
                         val ready = receiverAction.localCodeReceiver(current, pin)
                         if (ready != null) selectLocalReceiver(ready)
-                        else {
+                        else if (current != null && current.runtimeInstanceId != requested?.runtimeInstanceId) {
+                            requireNewLocalCode()
+                        } else {
                             statusText = getString(if (current?.localReady == false) R.string.local_unavailable else R.string.local_trust_required)
                             receiverActions.cancel()
                         }
@@ -228,7 +232,7 @@ class MainActivity : ComponentActivity() {
                     onRetry = receiverActions::retryTrust, onCode = receiverActions::showCode,
                     onForget = {
                         if (selectedLocalId != null && selectedLocalId == receiverAction.device?.deviceId) {
-                            selectedLocalInstance = null; selectedLocalId = null; selectedLocalName = ""; pairCode = ""
+                            clearLocalCode()
                         }
                         receiverActions.forget()
                     },
@@ -837,12 +841,14 @@ class MainActivity : ComponentActivity() {
                 }
                 val receiver = nsdDiscovery.current(instance)?.takeIf { it.deviceId == selectedLocalId && it.selectable }
                     ?: run { statusText = getString(R.string.discovery_offline); return }
+                receiver.requirePairingRuntime(selectedLocalRuntime)
                 if (receiver.localReady == false) { statusText = getString(R.string.local_unavailable); return }
                 val pin = receiver.deviceId?.let(receiverPins::get)
                     ?: run { statusText = getString(R.string.local_trust_required); return }
                 LocalReceiverConnection(receiver, pin, receiverPins, nsdDiscovery.socketFactory(receiver))
             }
-        } catch (_: TrustStorageFailure) { statusText = getString(R.string.discovery_storage_error); return }
+        } catch (_: ReceiverRuntimeChanged) { requireNewLocalCode(); return }
+        catch (_: TrustStorageFailure) { statusText = getString(R.string.discovery_storage_error); return }
         catch (_: Exception) { statusText = getString(R.string.discovery_network_error); return }
         webRtcManager?.stop(); signalingEventsJob?.cancel(); joiningTimeout?.cancel()
         SessionTraceRecorder.record(TAG, "Join requested backend=${if (local != null) "local" else "cloud"}")
@@ -879,8 +885,10 @@ class MainActivity : ComponentActivity() {
                         statusText = if (event.reason == "invalid_code") getString(R.string.connection_wrong_code) else getString(R.string.connection_join_failed, event.message)
                     }
                     is NearHubEvent.ServerError -> if (local != null) {
+                        val refreshCode = isJoining && event.reason == "LOCAL_UPGRADE_REJECTED"
                         leaveRoom()
-                        statusText = getString(when (event.reason) {
+                        if (refreshCode) requireNewLocalCode()
+                        else statusText = getString(when (event.reason) {
                             "NEARCAST_KEY_MISMATCH" -> R.string.discovery_key_changed
                             "NEARCAST_TRUST_REVOKED" -> R.string.local_trust_required
                             else -> R.string.discovery_network_error
@@ -906,8 +914,21 @@ class MainActivity : ComponentActivity() {
 
     private fun useCloud() {
         if (isJoining) leaveRoom()
-        selectedLocalInstance = null; selectedLocalId = null; selectedLocalName = ""; pairCode = ""
+        clearLocalCode()
         statusText = ""; connectionTab = ConnectionTab.CODE
+    }
+
+    private fun clearLocalCode() {
+        selectedLocalInstance = null; selectedLocalId = null; selectedLocalRuntime = null
+        selectedLocalName = ""; pairCode = ""
+    }
+
+    private fun requireNewLocalCode() {
+        clearLocalCode()
+        receiverActions.cancel()
+        manageReceiver = false
+        connectionTab = ConnectionTab.DEVICES
+        statusText = getString(R.string.local_show_code_again)
     }
 
     private fun selectLocalReceiver(device: ReceiverDevice) {
@@ -923,6 +944,7 @@ class MainActivity : ComponentActivity() {
             statusText = getString(R.string.local_trust_required); receiverActions.cancel(); return
         }
         selectedLocalInstance = device.instance; selectedLocalId = device.deviceId; selectedLocalName = device.name
+        selectedLocalRuntime = device.runtimeInstanceId
         pairCode = ""; statusText = ""; connectionTab = ConnectionTab.CODE
         manageReceiver = false
         receiverActions.cancel()
@@ -950,6 +972,7 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean("startup-settings-pending", startupSettingsPending)
         outState.putString("local-instance", selectedLocalInstance)
         outState.putString("local-device-id", selectedLocalId)
+        outState.putString("local-runtime", selectedLocalRuntime)
         outState.putString("local-name", selectedLocalName)
         outState.putString("connection-tab", connectionTab.name)
         outState.putBoolean("settings-open", showSettings)

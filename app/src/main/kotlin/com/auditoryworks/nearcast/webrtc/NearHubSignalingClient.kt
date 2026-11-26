@@ -92,7 +92,7 @@ class NearHubSignalingClient(
         val owner = generation.incrementAndGet()
         terminal.set(false); trustSubscription?.close(); webSocket?.cancel()
         fun active() = !disposed && generation.get() == owner && !terminal.get()
-        fun failed(t: Throwable) {
+        fun failed(t: Throwable, responseCode: Int? = null) {
             if (!active() || !terminal.compareAndSet(false, true)) return
             webSocket?.cancel()
             if (localConnection != null) {
@@ -100,6 +100,7 @@ class NearHubSignalingClient(
                 val reason = when {
                     causes.any { it is ReceiverKeyChanged } -> "NEARCAST_KEY_MISMATCH"
                     causes.any { it is ReceiverTrustRevoked } -> "NEARCAST_TRUST_REVOKED"
+                    responseCode == 400 && localConnection.device.runtimeInstanceId != null -> "LOCAL_UPGRADE_REJECTED"
                     else -> "LOCAL_CONNECTION_FAILED"
                 }
                 // Preserve the actionable TLS/trust error before the terminal disconnect.
@@ -115,7 +116,7 @@ class NearHubSignalingClient(
         try { localConnection?.requireTrusted() } catch (error: Exception) { failed(error); return }
         trustSubscription = localConnection?.onTrustChanged { failed(ReceiverTrustRevoked()) }
         if (!active()) return
-        val url = localConnection?.endpoint ?: buildString {
+        val url = localConnection?.endpoint?.toString() ?: buildString {
             append(baseUrl.trimEnd('/'))
             append(if ('?' in baseUrl) "&" else "?")
             append("role=sender")
@@ -140,7 +141,7 @@ class NearHubSignalingClient(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                failed(t)
+                failed(t, response?.code)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(code, reason) }

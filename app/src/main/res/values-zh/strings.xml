@@ -192,6 +192,7 @@
     <string name="local_waiting_discovery">正在重新发现所选接收端…</string>
     <string name="local_unavailable">接收端的本地投屏服务暂不可用。请在接收端开启后重试。</string>
     <string name="local_trust_required">设备连接信息已失效，请重新选择接收端。</string>
+    <string name="local_show_code_again">请重新选择接收端，让电视重新显示配对码。</string>
     <string name="local_selected_code_hint">已请求接收端显示本地配对码。请使用该本地码连接。</string>
     <string name="local_legacy_code_hint">此接收端无法指定显码类型。请在接收端确认显示的是本地配对码；云端码不能用于本地连接。</string>
     <string name="connection_connecting">正在连接…</string>

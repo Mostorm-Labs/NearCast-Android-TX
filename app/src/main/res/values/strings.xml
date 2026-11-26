@@ -192,6 +192,7 @@
     <string name="local_waiting_discovery">Rediscovering the selected receiver…</string>
     <string name="local_unavailable">The receiver’s local casting service is unavailable. Enable it on the receiver and retry.</string>
     <string name="local_trust_required">The saved receiver connection is no longer valid. Select the device again.</string>
+    <string name="local_show_code_again">Select the receiver again to display a fresh pairing code.</string>
     <string name="local_selected_code_hint">Requested the receiver’s local pair code. Use that local code to connect.</string>
     <string name="local_legacy_code_hint">This receiver cannot select a code type. Confirm its screen shows the local code; cloud codes cannot join locally.</string>
     <string name="connection_connecting">Connecting…</string>

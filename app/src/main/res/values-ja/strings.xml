@@ -192,6 +192,7 @@
     <string name="local_waiting_discovery">選択した受信端末を再検索中…</string>
     <string name="local_unavailable">受信端末のローカル共有が利用できません。受信端末で有効にして再試行してください。</string>
     <string name="local_trust_required">保存済みの受信端末の接続は無効です。端末を再選択してください。</string>
+    <string name="local_show_code_again">受信端末を再選択して、新しいペアリングコードを表示してください。</string>
     <string name="local_selected_code_hint">受信端末にローカルコードを要求しました。そのコードで接続してください。</string>
     <string name="local_legacy_code_hint">この受信端末はコードの種類を選択できません。ローカルコードであることを確認してください。クラウドコードではローカル接続できません。</string>
     <string name="connection_connecting">接続中…</string>

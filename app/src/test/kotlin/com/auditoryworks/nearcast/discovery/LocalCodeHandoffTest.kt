@@ -13,6 +13,18 @@ class LocalCodeHandoffTest {
         assertEquals(device, shown.localCodeReceiver(device, pin))
     }
 
+    @Test fun submittingCodeRejectsRuntimeChangedSinceCodeDisplay() {
+        val runtimeAtDisplay = shown.localCodeReceiver(device, pin)!!.runtimeInstanceId
+        device.requirePairingRuntime(runtimeAtDisplay)
+        assertThrows(ReceiverRuntimeChanged::class.java) {
+            device.copy(runtimeInstanceId = "run-2").requirePairingRuntime(runtimeAtDisplay)
+        }
+        assertThrows(ReceiverRuntimeChanged::class.java) {
+            device.copy(runtimeInstanceId = null).requirePairingRuntime(runtimeAtDisplay)
+        }
+        device.copy(runtimeInstanceId = null).requirePairingRuntime(null)
+    }
+
     @Test fun anOfflineChangedOrRevokedReceiverCannotBeSelectedByALateCompletion() {
         assertNull(shown.localCodeReceiver(null, pin))
         assertNull(shown.localCodeReceiver(device.copy(runtimeInstanceId = "run-2"), pin))

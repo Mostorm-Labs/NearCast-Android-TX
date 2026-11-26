@@ -192,6 +192,7 @@
     <string name="local_waiting_discovery">Gewählter Empfänger wird erneut gesucht…</string>
     <string name="local_unavailable">Lokale Freigabe am Empfänger nicht verfügbar. Aktivieren Sie sie dort und versuchen Sie es erneut.</string>
     <string name="local_trust_required">Die gespeicherte Empfängerverbindung ist nicht mehr gültig. Wählen Sie das Gerät erneut aus.</string>
+    <string name="local_show_code_again">Wählen Sie den Empfänger erneut aus, um einen neuen Kopplungscode anzuzeigen.</string>
     <string name="local_selected_code_hint">Lokaler Code angefordert. Verwenden Sie diesen Code zur Verbindung.</string>
     <string name="local_legacy_code_hint">Dieser Empfänger kann den Codetyp nicht auswählen. Prüfen Sie, ob der lokale Code angezeigt wird. Cloudcodes funktionieren hier nicht.</string>
     <string name="connection_connecting">Verbindung wird hergestellt…</string>

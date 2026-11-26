@@ -38,7 +38,7 @@ class LocalReceiverConnectionTest {
     @Test fun untrustedReceiverCannotCreateConnection() {
         assertThrows(ReceiverTrustRevoked::class.java) { LocalReceiverConnection(device(443), pin("receiver-a"), Pins(null)) }
     }
-    @Test fun pinnedWssUsesResolvedAddressAndRootSenderProtocol() {
+    @Test fun pinnedWssUsesResolvedAddressAndSelectedRuntime() {
         server("receiver-a").use { server ->
             val accepted = CountDownLatch(1)
             server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
@@ -47,13 +47,14 @@ class LocalReceiverConnectionTest {
                     webSocket.close(1000, "done")
                 }
             }))
-            LocalReceiverConnection(device(server.port), pin("receiver-a"), Pins(pin("receiver-a"))).use { connection ->
+            val receiver = device(server.port).copy(runtimeInstanceId = "runtime-1")
+            LocalReceiverConnection(receiver, pin("receiver-a"), Pins(pin("receiver-a"))).use { connection ->
                 val socket = connection.client.newWebSocket(Request.Builder().url(connection.endpoint).build(), object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send("local-only") }
                 })
                 assertTrue("Pinned local WSS must upgrade and deliver input", accepted.await(5, TimeUnit.SECONDS))
                 val request = server.takeRequest(1, TimeUnit.SECONDS)!!
-                assertEquals("/?role=sender", request.path)
+                assertEquals("/?role=sender&runtime=runtime-1", request.path)
                 assertNull(request.getHeader("Authorization"))
                 assertNull(request.getHeader("Cookie"))
                 socket.cancel()
@@ -82,7 +83,9 @@ class LocalReceiverConnectionTest {
                 val socket = connection.client.newWebSocket(Request.Builder().url(connection.endpoint).build(), object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) { opened.countDown() }
                 })
-                assertTrue(opened.await(5, TimeUnit.SECONDS)); socket.cancel()
+                assertTrue(opened.await(5, TimeUnit.SECONDS))
+                assertEquals("/?role=sender", server.takeRequest(1, TimeUnit.SECONDS)?.path)
+                socket.cancel()
             }
         }
     }
