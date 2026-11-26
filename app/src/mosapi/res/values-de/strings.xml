@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_update_none">Kein verfügbares Update gefunden. Sie können später erneut prüfen.</string>
+    <string name="update_title">Neue Version: %1$s</string>
+    <string name="update_body">Neue Version herunterladen und installieren?</string>
+    <string name="update_now">Jetzt aktualisieren</string>
+    <string name="update_downloading">Update wird heruntergeladen…</string>
+    <string name="update_background">Der Download wird im Hintergrund fortgesetzt.</string>
+    <string name="update_hide">Ausblenden</string>
+    <string name="update_failed">Update fehlgeschlagen: %1$s</string>
+</resources>

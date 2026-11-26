@@ -19,21 +19,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import com.auditoryworks.nearcast.ui.components.CastDialogBars
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,8 +45,7 @@ import com.auditoryworks.nearcast.ui.screens.HomeScreen
 import com.auditoryworks.nearcast.ui.screens.LogUploadDialog
 import com.auditoryworks.nearcast.ui.screens.SessionScreen
 import com.auditoryworks.nearcast.ui.theme.ScreenCastTheme
-import com.auditoryworks.nearcast.updates.AppUpdateInfo
-import com.auditoryworks.nearcast.updates.UpdateManager
+import com.auditoryworks.nearcast.updates.createAppUpdates
 import com.auditoryworks.nearcast.webrtc.NearHubEvent
 import com.auditoryworks.nearcast.webrtc.NearHubSignalingClient
 import com.auditoryworks.nearcast.webrtc.SignalingClient
@@ -106,6 +91,29 @@ private object ActiveCastingSession {
 
 private const val TAG = "MainActivity"
 
+internal fun Throwable.readableMessage(): String {
+    val messages = generateSequence(this) { it.cause }
+        .mapNotNull { throwable ->
+            throwable.message
+                ?.replace(Regex("\\s+"), " ")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+        }
+        .toList()
+
+    val message = if (messages.isEmpty()) {
+        javaClass.simpleName
+    } else {
+        messages.joinToString(" -> ")
+    }
+
+    return if (message.length > 500) {
+        message.substring(0, 500) + "..."
+    } else {
+        message
+    }
+}
+
 class MainActivity : ComponentActivity() {
 
     private var webRtcManager: WebRtcManager? = null
@@ -150,13 +158,7 @@ class MainActivity : ComponentActivity() {
     private val receiverActions by lazy { ReceiverActions(lifecycleScope, ReceiverTls(nsdDiscovery::socketFactory), receiverPins, nsdDiscovery::current) }
     private var isLogUploadInProgress by mutableStateOf(false)
 
-    private var updateInfo by mutableStateOf<AppUpdateInfo?>(null)
-    private var showUpdateDialog by mutableStateOf(false)
-    private var isCheckingUpdate by mutableStateOf(false)
-    private var updateMessage by mutableStateOf("")
-    private var isDownloadingUpdate by mutableStateOf(false)
-    private var isDownloadProgressVisible by mutableStateOf(false)
-    private var downloadProgress by mutableStateOf(0f)
+    private val appUpdates by lazy { createAppUpdates(this) { statusText = it } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -194,9 +196,7 @@ class MainActivity : ComponentActivity() {
             startupPermissionSnapshot.audioGranted,
             sessionState.isProjectionActive || sessionState.isCaptureBusy || ActiveCastingSession.captureStartPending)
 
-        lifecycleScope.launch {
-            updateInfo = UpdateManager.checkUpdate()
-        }
+        appUpdates.checkOnStartup()
 
         setContent {
             ScreenCastTheme {
@@ -338,13 +338,13 @@ class MainActivity : ComponentActivity() {
                         onRemoteRetry = { webRtcManager?.retryRemoteControl() ?: RemoteControlAccess.retryCleanup() },
                         isLogUploadInProgress = isLogUploadInProgress,
                         onUploadLogs = { showLogUploadDialog = true },
-                        isCheckingUpdate = isCheckingUpdate,
-                        availableVersion = updateInfo?.version,
-                        updateMessage = updateMessage,
-                        onCheckUpdate = ::checkForUpdatesFromSettings,
-                        isUpdateDownloadInProgress = isDownloadingUpdate,
-                        isDownloadProgressVisible = isDownloadProgressVisible,
-                        onShowDownloadProgress = { isDownloadProgressVisible = true },
+                        isCheckingUpdate = appUpdates.isChecking,
+                        availableVersion = appUpdates.availableVersion,
+                        updateMessage = appUpdates.message,
+                        onCheckUpdate = appUpdates::checkFromSettings,
+                        isUpdateDownloadInProgress = appUpdates.isDownloading,
+                        isDownloadProgressVisible = appUpdates.isDownloadProgressVisible,
+                        onShowDownloadProgress = appUpdates::showDownloadProgress,
                         onBack = { showSettings = false },
                         onPermissions = { refreshStartupPermissions(); startupPermissions.open(startupPermissionSnapshot.audioGranted) },
                         onConnectionTabSelected = { receiverActions.cancel(); manageReceiver = false; connectionTab = it; showSettings = false })
@@ -358,12 +358,12 @@ class MainActivity : ComponentActivity() {
                         onSelectReceiver = { if (!isJoining && currentScreen == AppScreen.HOME) { manageReceiver = false; statusText = ""; receiverActions.select(it) } },
                         onRefresh = { receiverActions.cancel(); discoverySnapshot = DiscoverySnapshot(scanning = true); discoveryRevision++; statusText = "" },
                         onNetworkSettings = ::openAppSettings,
-                        isUpdateDownloadInProgress = isDownloadingUpdate,
-                        isDownloadProgressVisible = isDownloadProgressVisible,
+                        isUpdateDownloadInProgress = appUpdates.isDownloading,
+                        isDownloadProgressVisible = appUpdates.isDownloadProgressVisible,
                         onPairCodeChange = { pairCode = it; statusText = "" },
                         onJoin = ::joinRoom,
                         onOpenSettings = { receiverActions.cancel(); showSettings = true },
-                        onShowDownloadProgress = { isDownloadProgressVisible = true },
+                        onShowDownloadProgress = appUpdates::showDownloadProgress,
                         localReceiverName = if (selectedLocalInstance != null) selectedLocalName else null,
                         isJoining = isJoining,
                         onUseCloud = ::useCloud,
@@ -376,8 +376,8 @@ class MainActivity : ComponentActivity() {
                     else -> SessionScreen(
                         statusText = statusText,
                         sessionState = sessionState,
-                        isUpdateDownloadInProgress = isDownloadingUpdate,
-                        isDownloadProgressVisible = isDownloadProgressVisible,
+                        isUpdateDownloadInProgress = appUpdates.isDownloading,
+                        isDownloadProgressVisible = appUpdates.isDownloadProgressVisible,
                         onStartCast = {
                             val manager = webRtcManager
                             if (manager != null && manager.sessionState.value.isP2PReady && !manager.sessionState.value.isCaptureBusy) {
@@ -400,14 +400,14 @@ class MainActivity : ComponentActivity() {
                         },
                         onLeave = ::leaveRoom,
                         onOpenSettings = { showSettings = true },
-                        onShowDownloadProgress = { isDownloadProgressVisible = true },
+                        onShowDownloadProgress = appUpdates::showDownloadProgress,
                         remoteControlState = displayedRemoteState,
                         onRemoteSettings = { remoteSettingsResumeCapture = false; permissionDialog = PermissionDialog.REMOTE_EXPLANATION },
                         onRemoteRetry = { webRtcManager?.retryRemoteControl() },
                         onScan = { connectionTab = ConnectionTab.DEVICES })
                 }
 
-                if (startupState.showing && permissionDialog == null && !showLogUploadDialog && !showUpdateDialog) {
+                if (startupState.showing && permissionDialog == null && !showLogUploadDialog && !appUpdates.isUpdateDialogVisible) {
                     StartupPermissionDialog(startupState, startupPermissionSnapshot, displayedRemoteState,
                         projectionActive = sessionState.isProjectionActive,
                         onAudio = {
@@ -476,100 +476,9 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                if (showUpdateDialog) updateInfo?.let { info ->
-                    UpdateDialog(
-                        updateInfo = info,
-                        onDismiss = { showUpdateDialog = false },
-                        onUpdate = {
-                            updateInfo = null
-                            showUpdateDialog = false
-                            isDownloadingUpdate = true
-                            isDownloadProgressVisible = true
-                            downloadProgress = 0f
-                            lifecycleScope.launch {
-                                try {
-                                    UpdateManager.downloadAndInstall(this@MainActivity, info) { progress ->
-                                        downloadProgress = progress
-                                    }
-                                } catch (e: Exception) {
-                                    statusText = getString(R.string.update_failed, e.readableMessage())
-                                    updateMessage = statusText
-                                } finally {
-                                    isDownloadingUpdate = false
-                                    isDownloadProgressVisible = false
-                                }
-                            }
-                        }
-                    )
-                }
-
-                if (isDownloadingUpdate && isDownloadProgressVisible) {
-                    DownloadProgressDialog(
-                        progress = downloadProgress,
-                        onHide = { isDownloadProgressVisible = false }
-                    )
-                }
+                appUpdates.Dialogs()
             }
         }
-    }
-
-    @Composable
-    private fun UpdateDialog(
-        updateInfo: AppUpdateInfo,
-        onDismiss: () -> Unit,
-        onUpdate: () -> Unit
-    ) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_title, updateInfo.version)) },
-            text = {
-                Column {
-                    CastDialogBars()
-                    if (updateInfo.changelog?.isNotBlank() == true) {
-                        Text(updateInfo.changelog)
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    Text(stringResource(R.string.update_body))
-                }
-            },
-            confirmButton = {
-                Button(onClick = onUpdate) {
-                    Text(stringResource(R.string.update_now))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.ui_not_now))
-                }
-            }
-        )
-    }
-
-    @Composable
-    private fun DownloadProgressDialog(progress: Float, onHide: () -> Unit) {
-        AlertDialog(
-            onDismissRequest = onHide,
-            title = { Text(stringResource(R.string.update_downloading)) },
-            text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    CastDialogBars()
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("${(progress * 100).toInt()}%")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(stringResource(R.string.update_background))
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = onHide) {
-                    Text(stringResource(R.string.update_hide))
-                }
-            }
-        )
     }
 
     private fun refreshStartupPermissions() {
@@ -781,29 +690,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun Throwable.readableMessage(): String {
-        val messages = generateSequence(this) { it.cause }
-            .mapNotNull { throwable ->
-                throwable.message
-                    ?.replace(Regex("\\s+"), " ")
-                    ?.trim()
-                    ?.takeIf { it.isNotBlank() }
-            }
-            .toList()
-
-        val message = if (messages.isEmpty()) {
-            javaClass.simpleName
-        } else {
-            messages.joinToString(" -> ")
-        }
-
-        return if (message.length > 500) {
-            message.substring(0, 500) + "..."
-        } else {
-            message
-        }
-    }
-
     private fun hasLocalNetworkPermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
@@ -948,19 +834,6 @@ class MainActivity : ComponentActivity() {
         pairCode = ""; statusText = ""; connectionTab = ConnectionTab.CODE
         manageReceiver = false
         receiverActions.cancel()
-    }
-
-    private fun checkForUpdatesFromSettings() {
-        if (isCheckingUpdate || isDownloadingUpdate) return
-        if (updateInfo != null) { showUpdateDialog = true; return }
-        isCheckingUpdate = true; updateMessage = ""
-        lifecycleScope.launch {
-            try {
-                updateInfo = UpdateManager.checkUpdate()
-                if (updateInfo != null) showUpdateDialog = true
-                else updateMessage = getString(R.string.ui_update_none)
-            } finally { isCheckingUpdate = false }
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

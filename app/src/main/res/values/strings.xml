@@ -53,7 +53,6 @@
     <string name="ui_update_available">Version %1$s available</string>
     <string name="ui_view_update">View</string>
     <string name="ui_check">Check</string>
-    <string name="ui_update_none">No available update was found. You can check again later.</string>
     <string name="ui_logs_hint">Send diagnostics when troubleshooting</string>
     <string name="ui_open">Open</string>
     <string name="ui_not_now">Not now</string>
@@ -215,13 +214,6 @@
     <string name="remote_rx_input_mode">The receiver could not start this input mode. Retry remote control or choose Native under Input mode.</string>
     <string name="ui_active_session_hint">A receiver is connected. Open Code to manage your current cast.</string>
     <string name="ui_current_cast">View current cast</string>
-    <string name="update_title">New version: %1$s</string>
-    <string name="update_body">Download and install the new version?</string>
-    <string name="update_now">Update now</string>
-    <string name="update_downloading">Downloading update…</string>
-    <string name="update_background">The download continues in the background.</string>
-    <string name="update_hide">Hide</string>
-    <string name="update_failed">Update failed: %1$s</string>
     <string name="logs_default_description">NearHub Cast diagnostics</string>
     <string name="logs_uploaded">Logs uploaded. Reference: %1$s</string>
     <string name="logs_failed">Log upload failed: %1$s</string>

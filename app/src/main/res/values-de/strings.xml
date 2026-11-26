@@ -53,7 +53,6 @@
     <string name="ui_update_available">Version %1$s verfügbar</string>
     <string name="ui_view_update">Ansehen</string>
     <string name="ui_check">Prüfen</string>
-    <string name="ui_update_none">Kein verfügbares Update gefunden. Sie können später erneut prüfen.</string>
     <string name="ui_logs_hint">Diagnosedaten zur Fehleranalyse senden</string>
     <string name="ui_open">Öffnen</string>
     <string name="ui_not_now">Später</string>
@@ -215,13 +214,6 @@
     <string name="remote_rx_input_mode">Der Empfänger konnte diesen Eingabemodus nicht starten. Versuchen Sie es erneut oder wählen Sie Native als Eingabemodus.</string>
     <string name="ui_active_session_hint">Ein Empfänger ist verbunden. Verwalten Sie die aktuelle Freigabe unter Code.</string>
     <string name="ui_current_cast">Aktuelle Freigabe anzeigen</string>
-    <string name="update_title">Neue Version: %1$s</string>
-    <string name="update_body">Neue Version herunterladen und installieren?</string>
-    <string name="update_now">Jetzt aktualisieren</string>
-    <string name="update_downloading">Update wird heruntergeladen…</string>
-    <string name="update_background">Der Download wird im Hintergrund fortgesetzt.</string>
-    <string name="update_hide">Ausblenden</string>
-    <string name="update_failed">Update fehlgeschlagen: %1$s</string>
     <string name="logs_default_description">NearHub Cast-Diagnoseprotokolle</string>
     <string name="logs_uploaded">Protokolle hochgeladen. Referenz: %1$s</string>
     <string name="logs_failed">Protokollupload fehlgeschlagen: %1$s</string>

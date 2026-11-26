@@ -42,6 +42,9 @@ val appVersionName = providers.gradleProperty("versionNameOverride").orNull
     ?: versionProps.getProperty("VERSION_NAME", "1.0.0")
 val appVersionCode = providers.gradleProperty("versionCodeOverride").orNull?.toIntOrNull()
     ?: versionProps.getProperty("VERSION_CODE", "1").toInt()
+val playUploadKeystore = providers.environmentVariable("PLAY_UPLOAD_KEYSTORE_FILE").orNull
+    ?.takeIf { it.isNotBlank() }
+    ?.let { rootProject.file(it) }
 
 fun sanitizeApkFileNamePart(value: String): String =
     value.replace(Regex("[^A-Za-z0-9._-]"), "-")
@@ -188,6 +191,26 @@ android {
                 keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
             }
         }
+        if (playUploadKeystore != null) {
+            create("playUpload") {
+                storeFile = playUploadKeystore
+                storePassword = providers.environmentVariable("PLAY_UPLOAD_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("PLAY_UPLOAD_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("PLAY_UPLOAD_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("mosapi") {
+            dimension = "distribution"
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile?.exists() == true }
+        }
+        create("play") {
+            dimension = "distribution"
+            signingConfig = signingConfigs.findByName("playUpload")
+        }
     }
 
     buildTypes {
@@ -204,10 +227,6 @@ android {
         getByName("release") {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Only use release signing if the keystore file exists
-            if (signingConfigs.getByName("release").storeFile?.exists() == true) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
     }
 
@@ -234,7 +253,7 @@ androidComponents {
             // Keep pre-release markers in versionName/build metadata, but use a
             // stable, concise filename for distribution artifacts.
             val versionPart = apkVersionFileNamePart(appVersionName)
-            val fileName = if (variant.name == "release") {
+            val fileName = if (variant.name == "mosapiRelease") {
                 "NearCast-Android-TX-v$versionPart.apk"
             } else {
                 "NearCast-Android-TX-v$versionPart-${variant.name}.apk"

@@ -89,16 +89,16 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew -PversionNameOverride=${{ steps.get_version.outputs.version_name }} -PversionCodeOverride=${{ steps.get_version.outputs.version_code }} assembleRelease
+        run: ./gradlew -PversionNameOverride=${{ steps.get_version.outputs.version_name }} -PversionCodeOverride=${{ steps.get_version.outputs.version_code }} :app:assembleMosapiRelease
 
       - name: Locate versioned release APK
         id: locate_apk
         run: |
           set -euo pipefail
-          APK_PATH=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name 'NearCast-Android-TX-v*.apk' | sort | tail -n 1)
+          APK_PATH=$(find app/build/outputs/apk/mosapi/release -maxdepth 1 -type f -name 'NearCast-Android-TX-v*.apk' | sort | tail -n 1)
           if [[ -z "$APK_PATH" ]]; then
             echo "No versioned release APK found."
-            ls -lah app/build/outputs/apk/release || true
+            ls -lah app/build/outputs/apk/mosapi/release || true
             exit 1
           fi
           echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"

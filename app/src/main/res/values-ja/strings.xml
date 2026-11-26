@@ -53,7 +53,6 @@
     <string name="ui_update_available">バージョン %1$s を利用できます</string>
     <string name="ui_view_update">表示</string>
     <string name="ui_check">確認</string>
-    <string name="ui_update_none">利用できる更新はありません。あとで再確認できます。</string>
     <string name="ui_logs_hint">問題の調査用に診断ログを送信</string>
     <string name="ui_open">開く</string>
     <string name="ui_not_now">あとで</string>
@@ -215,13 +214,6 @@
     <string name="remote_rx_input_mode">受信端末でこの入力モードを開始できません。リモート操作を再試行するか、入力モードを Native にしてください。</string>
     <string name="ui_active_session_hint">受信端末に接続中です。「コード」で現在の共有を管理できます。</string>
     <string name="ui_current_cast">現在の共有を表示</string>
-    <string name="update_title">新しいバージョン：%1$s</string>
-    <string name="update_body">新しいバージョンをダウンロードしてインストールしますか？</string>
-    <string name="update_now">今すぐ更新</string>
-    <string name="update_downloading">更新をダウンロード中…</string>
-    <string name="update_background">ダウンロードはバックグラウンドで続行します。</string>
-    <string name="update_hide">非表示</string>
-    <string name="update_failed">更新できませんでした：%1$s</string>
     <string name="logs_default_description">NearHub Cast 診断ログ</string>
     <string name="logs_uploaded">ログを送信しました。照会番号：%1$s</string>
     <string name="logs_failed">ログを送信できませんでした：%1$s</string>
