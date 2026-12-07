@@ -20,6 +20,9 @@ local.properties
 *.jks
 *.keystore
 
+# 本地项目 Skills
+/.agents/skills/
+
 # 系统文件
 .DS_Store
 Thumbs.db
