@@ -75,6 +75,7 @@
     <string name="notification_capture_active">Ihr Bildschirm wird geteilt</string>
     <string name="notification_capture_hidden">Geteilte App nicht sichtbar. Warten auf Fortsetzung.</string>
     <string name="notification_capture_locked">Freigabe nach Gerätesperre beendet. Zum erneuten Auswählen antippen.</string>
+    <string name="toast_capture_locked_reselect">Freigabe beendet. Zum Teilen NearHub Cast öffnen.</string>
     <string name="notification_capture_stopped">Freigabe beendet. Zum erneuten Auswählen antippen.</string>
     <string name="notification_capture_permission_denied">Bildschirmfreigabe nicht erlaubt. Zum Wiederholen antippen.</string>
     <string name="notification_capture_error">Bildschirmfreigabe benötigt Ihre Aufmerksamkeit. Zum Wiederholen antippen.</string>

@@ -75,6 +75,7 @@
     <string name="notification_capture_active">正在共享屏幕</string>
     <string name="notification_capture_hidden">共享应用暂不可见，正在等待恢复</string>
     <string name="notification_capture_locked">锁屏后投屏已停止，点按重新选择</string>
+    <string name="toast_capture_locked_reselect">锁屏已停止投屏，请打开 NearHub Cast 重新共享。</string>
     <string name="notification_capture_stopped">投屏已停止，点按重新选择共享内容</string>
     <string name="notification_capture_permission_denied">未授予投屏权限，点按重试</string>
     <string name="notification_capture_error">投屏需要处理，点按重试</string>

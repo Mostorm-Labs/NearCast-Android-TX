@@ -1,16 +1,21 @@
 package com.auditoryworks.nearcast.service
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.auditoryworks.nearcast.MainActivity
@@ -27,6 +32,15 @@ import com.auditoryworks.nearcast.session.ProjectionStopReason
 class ScreenCaptureService : Service() {
 
     private var currentState = CastSessionState(capture = CaptureState.STARTING)
+    private var unlockToastPending = false
+    private var unlockReceiverRegistered = false
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> showUnlockToastIfReady()
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,13 +69,28 @@ class ScreenCaptureService : Service() {
                 running = false
             }
             stopSelf()
+            return
+        }
+
+        val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        try {
+            ContextCompat.registerReceiver(this, unlockReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            unlockReceiverRegistered = true
+        } catch (e: SecurityException) {
+            // Keep the casting notification available even if registration fails.
+            Log.w(TAG, "Unable to register for unlock reminders", e)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         SessionTraceRecorder.record(TAG, "onStartCommand startId=$startId flags=$flags")
         intent?.toCastSessionState()?.let { state ->
+            val wasStoppedByLock = currentState.isAwaitingReselectionAfterLock()
             currentState = state
+            unlockToastPending = state.isAwaitingReselectionAfterLock() &&
+                (unlockToastPending || !wasStoppedByLock)
             getSystemService(NotificationManager::class.java).notify(
                 NOTIFICATION_ID,
                 createNotification(state)
@@ -70,11 +99,30 @@ class ScreenCaptureService : Service() {
                 TAG,
                 "notification state capture=${state.capture} reason=${state.stopReason}"
             )
+            // The device may already have unlocked while this state update was queued.
+            showUnlockToastIfReady()
         }
         return START_STICKY
     }
 
+    private fun CastSessionState.isAwaitingReselectionAfterLock(): Boolean =
+        capture == CaptureState.AWAITING_RESELECTION && stopReason == ProjectionStopReason.SCREEN_LOCKED
+
+    private fun showUnlockToastIfReady() {
+        if (!unlockToastPending) return
+        val powerManager = getSystemService(PowerManager::class.java)
+        val keyguardManager = getSystemService(KeyguardManager::class.java)
+        if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
+
+        unlockToastPending = false
+        Toast.makeText(this, R.string.toast_capture_locked_reselect, Toast.LENGTH_LONG).show()
+    }
+
     override fun onDestroy() {
+        if (unlockReceiverRegistered) {
+            unregisterReceiver(unlockReceiver)
+            unlockReceiverRegistered = false
+        }
         synchronized(this) {
             running = false
         }

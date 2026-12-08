@@ -75,6 +75,7 @@
     <string name="notification_capture_active">画面を共有しています</string>
     <string name="notification_capture_hidden">共有中のアプリが非表示です。再開を待っています</string>
     <string name="notification_capture_locked">ロックにより画面共有を終了しました。タップして内容を再選択してください。</string>
+    <string name="toast_capture_locked_reselect">共有が停止しました。NearHub Cast を開いて再共有してください。</string>
     <string name="notification_capture_stopped">画面共有を終了しました。タップして内容を再選択してください。</string>
     <string name="notification_capture_permission_denied">画面共有が許可されませんでした。タップして再試行してください。</string>
     <string name="notification_capture_error">画面共有の確認が必要です。タップして再試行してください。</string>
