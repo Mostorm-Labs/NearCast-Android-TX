@@ -76,7 +76,8 @@ class ScreenCaptureService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         try {
-            ContextCompat.registerReceiver(this, unlockReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            // These protected system broadcasts can come from SystemUI outside the system UID.
+            ContextCompat.registerReceiver(this, unlockReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
             unlockReceiverRegistered = true
         } catch (e: SecurityException) {
             // Keep the casting notification available even if registration fails.
